@@ -8,6 +8,8 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-01
+
 ### Added
 - `craft daily log` writes and verifies typed daily entries, appends updates to matching toggles, and flags skill issues.
 
@@ -136,7 +138,8 @@ Baseline public release.
 - Agent skill bundle at `skill/SKILL.md`; `install.sh` symlinks to `~/.claude/skills/craft-cli` when present.
 - Demo GIF in README.
 
-[Unreleased]: https://github.com/pa1ar/craft-cli/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/pa1ar/craft-cli/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/pa1ar/craft-cli/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/pa1ar/craft-cli/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/pa1ar/craft-cli/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/pa1ar/craft-cli/compare/v0.8.0...v0.9.0
