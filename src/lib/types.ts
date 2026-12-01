@@ -32,6 +32,8 @@ export interface Block {
   type: string; // "page" | "text" | "image" | "collection" | "whiteboard" | ...
   textStyle?: string;
   markdown?: string;
+  listStyle?: string;
+  indentationLevel?: number;
   url?: string;
   altText?: string;
   mimeType?: string;
@@ -115,7 +117,8 @@ export interface InternalLinksPage<T extends InternalLink = InternalLink> {
 
 export type Position =
   | { position: "start" | "end"; pageId: string }
-  | { position: "start" | "end"; date: DateInput };
+  | { position: "start" | "end"; date: DateInput }
+  | { position: "before" | "after"; siblingId: string };
 
 export interface Document {
   id: string;

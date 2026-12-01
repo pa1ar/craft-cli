@@ -8,6 +8,9 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+### Added
+- `craft daily log` writes and verifies typed daily entries, appends updates to matching toggles, and flags skill issues.
+
 ## [0.11.0] - 2026-11-02
 
 ### Added

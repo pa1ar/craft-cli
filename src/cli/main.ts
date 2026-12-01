@@ -43,6 +43,7 @@ Read
   docs ls [--location L] [--folder ID] [--json] list documents
   docs search <pattern> [--include] [--folder] [--fetch-blocks] [--json]
   docs get <id> [--json] [--depth N] [--metadata] [--raw] [--links] [--exhaustive]
+  daily log --help                                write a verified Craft daily log entry
   docs daily [DATE] [--json] [--raw] [--links]       fetch daily note
   cat <id> [id...]                                   read multiple docs, concat output
   # read shaping also works on docs get/daily, blocks get, and cat.
@@ -210,6 +211,9 @@ async function main() {
         break;
       case "read":
         await (await import("./commands/docs.ts")).runDocs(["get", ...rest]);
+        break;
+      case "daily":
+        await (await import("./commands/daily.ts")).runDaily(rest);
         break;
       case "blocks":
         await (await import("./commands/blocks.ts")).runBlocks(rest);

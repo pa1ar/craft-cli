@@ -73,6 +73,7 @@ craft docs get <id> --depth 1         # only direct children
 craft docs get <id> --links           # also fetch backlinks (Craft /internal-links)
 craft docs get <id> --exhaustive      # legacy full-vault scan for backlinks (slow, deprecated)
 craft docs daily [DATE]               # DATE = today|yesterday|tomorrow|YYYY-MM-DD (local-first)
+craft daily log --help                 # new/update/issue entry with verified indentation
 craft docs mk "Title" --folder <id>
 craft docs mv <id> --to <folderId|unsorted|templates>
 craft docs rm <id>                    # soft-delete → trash
@@ -333,6 +334,14 @@ craft docs daily
 ```
 
 With structured content: `craft docs daily --json --depth 1`
+
+Use `craft daily log --help` for log entry syntax. The command takes a
+`"Project: outcome"` title, an agent handle (`--agent` or `CRAFT_AGENT`),
+and repeatable `--bullet "Key: text"` options. Use `--update` for additional
+bullets on the same project and `--issue` to add `#to/fix`. It fills in Berlin
+time, creates a missing note, verifies the write, and prints the toggle ID.
+`--dry-run` prints the typed blocks offline. Restore trashed notes in Craft
+before retrying, since the API cannot move daily notes.
 
 ### 3. Append to today's daily note
 
