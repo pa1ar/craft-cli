@@ -127,6 +127,7 @@ craft read <id> --outline        list headings with line numbers
 craft read <id> --budget 2000     bound output for an agent
 craft docs get <id> --links      include backlinks (API)
 craft docs daily [DATE]          today's daily note
+craft daily log --help          write or update a verified log entry
 craft docs mk / mv / rm          create / move / trash documents
 craft docs open <id>             print deeplink and open in Craft app
 
@@ -221,6 +222,21 @@ craft col views update <collectionId> <viewId> --file view.json
 craft col views active <collectionId> <viewId>
 craft col views rm <collectionId> <viewId>
 ```
+
+### Daily log entries
+
+```sh
+craft daily log "craft CLI: shipped daily logging" --agent codex \
+  --bullet "Request: make daily logging a single command" \
+  --bullet "Result: command shipped" \
+  --bullet "Links: [craft CLI OP](block://799F17C0-BE38-4A55-A205-DC78E29328AE)"
+craft daily log "craft CLI: verified daily logging on 1mac" --agent codex --update \
+  --bullet "Result: installed and verified on 1mac"
+```
+
+Set `CRAFT_AGENT` to omit the handle flag. Use `--dry-run` for an offline JSON preview.
+The command creates a missing daily and verifies the toggle and bullets against Craft.
+If the note is in Recently Deleted, restore it in Craft and rerun.
 
 ## Skills
 

@@ -59,6 +59,7 @@ export async function runAgentContext(argv: string[]): Promise<void> {
       CRAFT_URL: "with CRAFT_KEY, bypasses saved config",
       CRAFT_KEY: "with CRAFT_URL, bypasses saved config",
       CRAFT_PROFILE: "default saved profile name",
+      CRAFT_AGENT: "default handle for craft daily log",
       CRAFT_SOURCE: "auto|api|local runtime source override",
       CRAFT_LOCAL_PATH: "override local Craft database discovery",
       CRAFT_ON_DEVICE_ASSETS_PATH: "override Craft OnDeviceAssets discovery",

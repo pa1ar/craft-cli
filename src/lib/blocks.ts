@@ -83,6 +83,8 @@ export function normalizeCraftMediaBlocks(blocks: BlockInsert[]): BlockInsert[] 
 
 export interface BlockUpdate {
   id: string;
+  listStyle?: string;
+  indentationLevel?: number;
   markdown?: string;
   font?: string;
 }
@@ -101,9 +103,10 @@ export interface SearchInDocOpts {
 function assertExplicitPosition(pos: Position): Position {
   const hasPage = "pageId" in pos && !!pos.pageId;
   const hasDate = "date" in pos && !!pos.date;
-  if (!hasPage && !hasDate) {
+  const hasSibling = "siblingId" in pos && !!pos.siblingId;
+  if (!hasPage && !hasDate && !hasSibling) {
     throw new Error(
-      "refusing to POST/move blocks with no pageId or date: would silently land in today's daily note. Pass {pageId} or {date} explicitly."
+      "refusing to POST/move blocks with no pageId or date: would silently land in today's daily note. Pass {pageId}, {date}, or {siblingId} explicitly."
     );
   }
   return pos;
