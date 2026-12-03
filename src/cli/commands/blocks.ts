@@ -1,11 +1,13 @@
 import { parseWithGlobals, buildClient } from "../client-factory.ts";
-import { parseArgs, readStdin } from "../args.ts";
+import { readStdin, type ParsedArgs } from "../args.ts";
 import { err, dim, jsonOutForArgs } from "../format.ts";
 import { getAndRender, renderBacklinksMarkdown, attachBacklinksJson } from "../render.ts";
 import { sourceFromArgs } from "../source.ts";
 import { resolveProfile } from "../config.ts";
 import { getJournal } from "../journal-singleton.ts";
 import type { Position } from "../../lib/types.ts";
+import type { BlockUpdate } from "../../lib/blocks.ts";
+import { keepStyle, priorFields } from "../../lib/block-style.ts";
 import { readShapeOptions, shapeMarkdown, applyCharacterBudget } from "../read-shaping.ts";
 
 export async function runBlocks(argv: string[]) {
@@ -21,13 +23,20 @@ export async function runBlocks(argv: string[]) {
       exhaustive: { type: "boolean" },
       markdown: { type: "string" },
       code: { type: "string" },
-      help: { type: "boolean", alias: "h" },
       file: { type: "string" },
       font: { type: "string" },
       date: { type: "string" },
       parent: { type: "string" },
-      position: { type: "string" }, // start|end
+      position: { type: "string" }, // start|end, or before|after with --sibling
       sibling: { type: "string" },
+      style: { type: "string" },
+      list: { type: "string" },
+      indent: { type: "number" },
+      color: { type: "string" },
+      decorations: { type: "string" },
+      align: { type: "string" },
+      "task-state": { type: "string" },
+      blocks: { type: "string" },
       before: { type: "number" },
       after: { type: "number" },
       case: { type: "boolean" },
@@ -39,21 +48,6 @@ export async function runBlocks(argv: string[]) {
       budget: { type: "number" },
     },
   });
-
-  if (sub === "mermaid" && (args.flags.help || rest.length === 0)) {
-    console.log(`craft blocks mermaid <pageId>|--date DATE (--code STR | --file diagram.mmd | -)
-
-Craft renders Mermaid code blocks as diagrams inside the document.
-Pass bare Mermaid source, without Markdown fences. The API returns the source;
-the Craft app renders it. The CLI does not validate Mermaid syntax.
-
-  --position start|end   placement within the page (default end)
-  --dry-run --json       preview the native code block without writing
-
-Example: craft blocks mermaid PAGE_ID --code "flowchart LR; Visitor --> App; App --> Database"
-Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; Visitor --> App"}`);
-    return;
-  }
 
   const shapingRequested = args.flags.lines !== undefined || args.flags.head !== undefined
     || args.flags.outline === true || args.flags.budget !== undefined;
@@ -68,7 +62,12 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
   switch (sub) {
     case "get": {
       const id = args.positional[0];
-      if (!id) throw new Error("usage: craft blocks get <id>");
+      if (!id && args.flags.date !== undefined) {
+        const { runDocs } = await import("./docs.ts");
+        return runDocs(["daily", String(args.flags.date), ...withoutFlag(rest, "date")]);
+      }
+      if (!id) throw new Error("usage: craft blocks get <id> | --date DATE");
+      if (args.flags.date !== undefined) throw new Error("pass either a block id or --date, not both");
       const explicitProfile = typeof args.flags.profile === "string" ? args.flags.profile : undefined;
       const spaceId = (await resolveProfile(explicitProfile)).spaceId;
       const { payload, backlinks, servedBy } = await getAndRender(client, {
@@ -130,18 +129,18 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
 
     case "append": {
       const target = args.positional[0];
-      const position = buildTarget(target, args.flags);
-      const md = await readMarkdown(args.flags);
-      if (!md) throw new Error("usage: craft blocks append <docId>|--date DATE --markdown STR|--file F|-");
+      const position = buildPosition(target, args.flags);
+      const md = await readMarkdown(args);
+      if (!md) throw new Error("usage: craft blocks append <pageId>|--date DATE|--sibling ID --markdown STR|--file F|-");
       if (args.flags["dry-run"]) {
         const preview = { op: "blocks.append", position, markdown: md };
-        console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would append markdown to ${(position as any).pageId ?? `daily:${(position as any).date}`}`);
+        console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would append markdown to ${targetLabel(position)}`);
         return;
       }
       const res = await client.blocks.append(md, position as any);
       try {
         const journal = getJournal();
-        const docId = (position as any).pageId ?? `daily:${(position as any).date}`;
+        const docId = targetLabel(position);
         journal.record({
           op: "append",
           docId,
@@ -151,21 +150,21 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
       } catch (e) {
         console.error(dim(`journal warning: ${(e as Error).message}`));
       }
-      console.log(args.flags.json ? jsonOutForArgs(res, args.flags) : `inserted ${res.items.length} blocks`);
+      console.log(args.flags.json ? jsonOutForArgs(res, args.flags) : withIds(`inserted ${res.items.length} blocks`, res.items));
       return;
     }
 
     case "mermaid":
     case "insert": {
       const target = args.positional[0];
-      const position = buildTarget(target, args.flags);
+      const position = buildPosition(target, args.flags);
       const isMermaid = sub === "mermaid";
       const inputs = [args.flags.code !== undefined, args.flags.file !== undefined, args.positional.includes("-")];
       if (isMermaid && inputs.filter(Boolean).length !== 1) {
-        throw new Error("usage: craft blocks mermaid <parentId>|--date DATE (--code STR | --file diagram.mmd | -); Craft renders this as a diagram");
+        throw new Error("usage: craft blocks mermaid <pageId>|--date DATE|--sibling ID (--code STR | --file diagram.mmd | -); Craft renders this as a diagram");
       }
       if (!isMermaid && !args.flags.file && !args.positional.includes("-")) {
-        throw new Error("usage: craft blocks insert <parentId>|--date DATE --file blocks.json (or pipe to stdin with -)");
+        throw new Error("usage: craft blocks insert <pageId>|--date DATE|--sibling ID --file blocks.json (or pipe to stdin with -)");
       }
       const text = isMermaid && args.flags.code !== undefined ? String(args.flags.code) : args.flags.file
         ? await Bun.file(args.flags.file as string).text()
@@ -183,7 +182,7 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
       );
       try {
         const journal = getJournal();
-        const docId = (position as any).pageId ?? `daily:${(position as any).date}`;
+        const docId = targetLabel(position);
         journal.record({
           op: "insert",
           docId,
@@ -193,37 +192,38 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
       } catch (e) {
         console.error(dim(`journal warning: ${(e as Error).message}`));
       }
-      console.log(args.flags.json ? jsonOutForArgs(res, args.flags) : isMermaid ? "inserted Mermaid diagram (renders in Craft)" : `inserted ${res.items.length} blocks`);
+      console.log(args.flags.json ? jsonOutForArgs(res, args.flags) : withIds(isMermaid ? "inserted Mermaid diagram (renders in Craft)" : `inserted ${res.items.length} blocks`, res.items));
       return;
     }
 
     case "update": {
-      const id = args.positional[0];
-      if (!id) throw new Error("usage: craft blocks update <id> --markdown STR");
-      const markdown = await readMarkdown(args.flags);
-      const font = args.flags.font;
+      const updates = await readUpdates(args);
+      const single = args.flags.blocks === undefined;
+      const prior = new Map<string, any>();
+      // read current state so a Markdown change keeps heading style and indentation
+      for (const u of updates) {
+        try {
+          prior.set(u.id, await client.blocks.get(u.id, { format: "json", maxDepth: 0 }));
+        } catch { /* best effort; the update itself reports a missing block */ }
+      }
+      const sent = single ? updates.map((u) => keepStyle(prior.get(u.id), u)) : updates;
       if (args.flags["dry-run"]) {
-        const preview = { op: "blocks.update", items: [{ id, markdown, font }] };
-        console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would update ${id}`);
+        const preview = { op: "blocks.update", items: sent };
+        console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would update ${sent.map((u) => u.id).join(", ")}`);
         return;
       }
-      let priorState: any = null;
-      try {
-        priorState = await client.blocks.get(id, { format: "json", maxDepth: 0 });
-      } catch { /* best effort */ }
-      const res = await client.blocks.update([
-        { id, markdown, font },
-      ]);
+      const res = await client.blocks.update(sent);
       try {
         const journal = getJournal();
         // use parent doc/page id if available from --parent flag or positional context
-        const docId = (args.flags.parent as string) ?? id;
+        const docId = (args.flags.parent as string) ?? sent[0]!.id;
+        const known = sent.filter((u) => prior.has(u.id));
         journal.record({
           op: "update",
           docId,
-          blockIds: [id],
-          pre: priorState ? [{ id, markdown: priorState.markdown }] : null,
-          post: [{ id, markdown, font }],
+          blockIds: sent.map((u) => u.id),
+          pre: known.length ? known.map((u) => priorFields(prior.get(u.id), u)) : null,
+          post: sent.map((u) => ({ ...u, markdown: res.items?.find((b: any) => b.id === u.id)?.markdown ?? u.markdown })),
         });
       } catch (e) {
         console.error(dim(`journal warning: ${(e as Error).message}`));
@@ -266,13 +266,8 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
 
     case "mv":
     case "move": {
-      if (args.positional.length === 0) throw new Error("usage: craft blocks mv <id>... --to pageId|--date DATE");
-      const to = args.flags.to as string | undefined;
-      const date = args.flags.date as string | undefined;
-      if (!to && !date) throw new Error("--to <pageId> or --date DATE required");
-      const position: Position = date
-        ? { position: (args.flags.position as any) ?? "end", date }
-        : { position: (args.flags.position as any) ?? "end", pageId: to! };
+      if (args.positional.length === 0) throw new Error("usage: craft blocks mv <id>... --to pageId|--date DATE|--sibling ID");
+      const position = buildPosition(args.flags.to as string | undefined, args.flags);
       if (args.flags["dry-run"]) {
         const preview = { op: "blocks.move", ids: args.positional, position };
         console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would move ${args.positional.length} blocks`);
@@ -281,7 +276,7 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
       const res = await client.blocks.move(args.positional, position);
       try {
         const journal = getJournal();
-        const docId = (position as any).pageId ?? `daily:${(position as any).date}`;
+        const docId = targetLabel(position);
         journal.record({
           op: "move",
           docId,
@@ -301,21 +296,97 @@ Typed equivalent: {"type":"code","language":"mermaid","rawCode":"flowchart LR; V
   }
 }
 
-function buildTarget(target: string | undefined, flags: Record<string, any>): Position {
-  const date = flags.date as string | undefined;
-  const position = (flags.position as any) ?? "end";
-  if (target && target !== "-") {
-    return { position, pageId: target };
+export const PAGE_POSITIONS = ["start", "end"];
+export const SIBLING_POSITIONS = ["before", "after"];
+
+/** Exactly one of a page id, --date or --sibling, with a position that fits it. */
+export function buildPosition(pageId: string | undefined, flags: Record<string, any>): Position {
+  const target = pageId && pageId !== "-" ? pageId : undefined;
+  const given = [target, flags.date, flags.sibling].filter((v) => v !== undefined);
+  if (given.length === 0) throw new Error("target required: pass a page id, --date DATE or --sibling ID");
+  if (given.length > 1) throw new Error("pass only one target: a page id, --date or --sibling");
+
+  const allowed = flags.sibling !== undefined ? SIBLING_POSITIONS : PAGE_POSITIONS;
+  const position = flags.position ?? (flags.sibling !== undefined ? "after" : "end");
+  if (!allowed.includes(position)) {
+    const extra = SIBLING_POSITIONS.includes(position) ? " (before|after need --sibling ID)" : "";
+    throw new Error(`--position must be ${allowed.join("|")} here, got "${position}"${extra}`);
   }
-  if (date) {
-    return { position, date };
-  }
-  throw new Error("target required: pass a pageId positional or --date DATE");
+  if (flags.sibling !== undefined) return { position, siblingId: flags.sibling } as Position;
+  if (target) return { position, pageId: target };
+  return { position, date: flags.date };
 }
 
-async function readMarkdown(flags: Record<string, any>): Promise<string> {
-  if (typeof flags.markdown === "string") return flags.markdown;
-  if (typeof flags.file === "string") return await Bun.file(flags.file).text();
-  // read stdin
-  return await readStdin();
+/** New ids, so the next command can use them without another read. */
+export function withIds(message: string, items: Array<{ id?: string }> = []): string {
+  return [message, ...items.map((b) => b.id).filter(Boolean)].join("\n");
+}
+
+function targetLabel(position: Position): string {
+  const p = position as any;
+  return p.pageId ?? p.siblingId ?? `daily:${p.date}`;
+}
+
+function withoutFlag(argv: string[], name: string): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === `--${name}`) i++;
+    else if (!argv[i]!.startsWith(`--${name}=`)) out.push(argv[i]!);
+  }
+  return out;
+}
+
+const STYLE_FLAGS = ["style", "list", "indent", "color", "decorations", "align", "task-state", "font"];
+
+async function readUpdates(args: ParsedArgs): Promise<BlockUpdate[]> {
+  const { flags } = args;
+  const usage = "usage: craft blocks update <id> [--markdown STR|--file F|-] [--style S] [--list S] [--indent N] ... | --blocks updates.json|-";
+  if (flags.blocks !== undefined) {
+    if (args.positional.length || flags.markdown !== undefined || flags.file !== undefined
+      || STYLE_FLAGS.some((f) => flags[f] !== undefined)) {
+      throw new Error("--blocks takes ids, text and style from its JSON; drop the other arguments");
+    }
+    const parsed = JSON.parse(flags.blocks === "-" ? await readStdin() : await readTextFile(flags.blocks));
+    const items = Array.isArray(parsed) ? parsed : parsed.blocks;
+    if (!Array.isArray(items) || items.length === 0 || items.some((b) => typeof b?.id !== "string")) {
+      throw new Error('--blocks expects [{"id": "...", "markdown": "..."}] or {"blocks": [...]}');
+    }
+    return items;
+  }
+
+  const id = args.positional[0];
+  if (!id) throw new Error(usage);
+  const update: BlockUpdate = { id };
+  const styled = STYLE_FLAGS.some((f) => flags[f] !== undefined);
+  // style-only updates must not read stdin: an empty pipe would wipe the text
+  if (flags.markdown !== undefined || flags.file !== undefined || args.positional.includes("-") || !styled) {
+    const explicit = flags.markdown !== undefined;
+    const markdown = await readMarkdown(args);
+    if (!markdown && !explicit) throw new Error(usage);
+    update.markdown = markdown;
+  }
+  if (flags.style !== undefined) update.textStyle = flags.style;
+  if (flags.list !== undefined) update.listStyle = flags.list;
+  if (flags.indent !== undefined) update.indentationLevel = flags.indent;
+  if (flags.color !== undefined) update.color = flags.color;
+  if (flags.align !== undefined) update.textAlignment = flags.align;
+  if (flags.font !== undefined) update.font = flags.font;
+  if (flags["task-state"] !== undefined) update.taskInfo = { state: flags["task-state"] };
+  if (flags.decorations !== undefined) {
+    update.decorations = flags.decorations === "none" ? [] : String(flags.decorations).split(",").map((d) => d.trim()).filter(Boolean);
+  }
+  return [update];
+}
+
+async function readTextFile(path: string): Promise<string> {
+  const file = Bun.file(path);
+  if (!(await file.exists())) throw new Error(`file not found: ${path}`);
+  return file.text();
+}
+
+async function readMarkdown(args: ParsedArgs): Promise<string> {
+  if (typeof args.flags.markdown === "string") return args.flags.markdown;
+  if (typeof args.flags.file === "string") return readTextFile(args.flags.file);
+  if (process.stdin.isTTY) throw new Error("no text given: pass --markdown STR, --file F or pipe it in");
+  return readStdin();
 }

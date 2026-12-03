@@ -1,5 +1,6 @@
 import { parseWithGlobals, buildClient } from "../client-factory.ts";
 import type { UploadTarget } from "../../lib/upload.ts";
+import { buildPosition } from "./blocks.ts";
 import { jsonOutForArgs } from "../format.ts";
 
 export async function runUpload(argv: string[]) {
@@ -17,17 +18,7 @@ export async function runUpload(argv: string[]) {
 
   const bytes = new Uint8Array(await Bun.file(file).arrayBuffer());
 
-  let target: UploadTarget;
-  const pos = (args.flags.position as any) ?? "end";
-  if (args.flags.parent) {
-    target = { position: pos, pageId: args.flags.parent as string };
-  } else if (args.flags.date) {
-    target = { position: pos, date: args.flags.date as string };
-  } else if (args.flags.sibling) {
-    target = { position: pos, siblingId: args.flags.sibling as string };
-  } else {
-    throw new Error("one of --parent, --date, --sibling required");
-  }
+  const target = buildPosition(args.flags.parent as string | undefined, args.flags) as UploadTarget;
 
   const ct = (args.flags["content-type"] as string) ?? inferContentType(file);
   if (args.flags["dry-run"]) {

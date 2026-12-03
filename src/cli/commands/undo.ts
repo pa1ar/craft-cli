@@ -7,11 +7,15 @@ export async function runUndo(argv: string[]) {
   const args = parseWithGlobals(argv, {
     flags: {
       force: { type: "boolean" },
+      last: { type: "boolean" },
       "dry-run": { type: "boolean" },
     },
   });
 
   const targetId = args.positional[0];
+  if (!targetId && !args.flags.last) {
+    throw new Error("name what to undo: craft undo <id> with the id from `craft log`. The journal is shared by every agent on this machine; --last reverts its newest change, whoever made it");
+  }
   const journal = getJournal();
 
   // find last non-undo mutation that hasn't already been undone
@@ -141,7 +145,8 @@ export async function runUndo(argv: string[]) {
 
     const updates = (preBlocks as any[])
       .filter((b) => b?.id && b?.markdown !== undefined)
-      .map((b) => ({ id: b.id, markdown: b.markdown }));
+      // journals from 0.13 on also carry the style fields the update changed
+      .map((b) => (last.op === "task-update" ? { id: b.id, markdown: b.markdown } : b));
 
     if (updates.length === 0) {
       console.error(err("no restorable blocks in pre-mutation state"));

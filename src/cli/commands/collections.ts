@@ -1,4 +1,5 @@
 import { parseWithGlobals, buildClient } from "../client-factory.ts";
+import { buildPosition, withIds } from "./blocks.ts";
 import { readStdin } from "../args.ts";
 import { table, err, jsonOutForArgs, dim } from "../format.ts";
 import {
@@ -29,6 +30,8 @@ export async function runCollections(argv: string[]) {
       file: { type: "string" },
       parent: { type: "string" },
       position: { type: "string" },
+      date: { type: "string" },
+      sibling: { type: "string" },
     },
   });
   const { client } = await buildClient(args);
@@ -42,13 +45,9 @@ export async function runCollections(argv: string[]) {
     }
     case "mk":
     case "create": {
-      if (!args.flags.file) throw new Error("usage: craft col mk --file schema.json --parent DOCID");
-      if (!args.flags.parent) throw new Error("--parent DOCID required");
+      if (!args.flags.file) throw new Error("usage: craft col mk --file schema.json (--parent ID | --date D | --sibling ID)");
       const schema = JSON.parse(await Bun.file(args.flags.file as string).text());
-      const position = {
-        position: (args.flags.position as any) ?? "end",
-        pageId: args.flags.parent as string,
-      };
+      const position = buildPosition(args.flags.parent as string | undefined, args.flags);
       if (args.flags["dry-run"]) {
         const preview = { op: "collections.create", schema, position };
         console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : "dry-run: would create collection");
@@ -188,7 +187,7 @@ async function runItems(argv: string[]) {
         return;
       }
       const res = await client.collections.addItems(id, items);
-      console.log(args.flags.json ? jsonOutForArgs(res, args.flags) : `added ${res.items.length} items`);
+      console.log(args.flags.json ? jsonOutForArgs(res, args.flags) : withIds(`added ${res.items.length} items`, res.items as any));
       return;
     }
     case "update": {

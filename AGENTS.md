@@ -23,6 +23,7 @@ graph LR
 - `src/lib/journal.ts` - mutation journal at `~/.cache/craft-cli/journal.db`. CLI-only (bun:sqlite)
 - `src/cli/local.ts` - singleton for local store lifecycle
 - `src/cli/journal-singleton.ts` - singleton for journal lifecycle
+- `src/cli/help.ts` - help text and allowed flags per command; `src/cli/prepare.ts` answers --help, maps aliases and rejects unknown input before dispatch
 - `src/cli/commands/` - one file per command group (docs, blocks, tasks, patch, cat, diff, undo, log, etc.)
 - `src/lib/index.ts` - public exports for library consumers. must NOT export local-db or journal (bun-only)
 
@@ -42,13 +43,13 @@ graph LR
 - `blocks insert` requires explicit target - the API silently routes orphan inserts to daily note, cli rejects that
 - search defaults to `regexps` mode (RE2). `include` mode silently drops underscored tokens. local FTS5 uses unicode61 tokenizer
 - exit codes: 0 ok, 1 user error, 2 api error, 3 auth, 4 not found
-- tests: `bun test` (unit, 79 tests), `bun test tests/integration` (needs CRAFT_URL+CRAFT_KEY)
+- tests: `bun test` (unit), `bun test tests/integration` (needs CRAFT_URL+CRAFT_KEY)
 - env vars: `CRAFT_URL`, `CRAFT_KEY`, `CRAFT_PROFILE` (API config), `CRAFT_LOCAL_PATH` (override local DB discovery), `CRAFT_SPACE_ID` (for experiment scripts)
 
 ## Standing rules
 
 - normal Craft work uses the public stable release installed on PATH and its matching bundled skill. keep development builds scoped to CLI testing; do not link this working checkout as the routine binary. capture installation and command hiccups in the shipped instructions and regressions before the next release.
-- after any CLI surface change (new command, changed flags, new output format): update `skill/SKILL.md` in this repo. that file is the bundled distribution skill. Agents must honor a user-declared canonical skills folder first; otherwise register the bundled skill in the active harness's user-skill directory. Do not assume a Claude-specific path
+- after any CLI surface change (new command, changed flags, new output format): update `src/cli/help.ts` (the flag and help registry), `skill/` and, for block or canvas syntax, `agent-skills/` in this repo. keep every `SKILL.md` under 8 KB and put detail in `references/`. `tests/unit/install.test.ts` checks that skill examples parse. `skill/` is the bundled distribution skill. Agents must honor a user-declared canonical skills folder first; otherwise register the bundled skill in the active harness's user-skill directory. Do not assume a Claude-specific path
 - after any CLI change: rebuild binary (`bun run build`), run tests (`bun test`), typecheck (`bun run typecheck`), verify skill still accurate
 - after any install-affecting change (new dependency, build step, binary location, skill layout): re-run `./install.sh` on a clean checkout or read it top-to-bottom to verify it still works end-to-end
 - journal calls in command handlers must be try-caught - never prevent the main operation from completing

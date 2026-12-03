@@ -1,7 +1,7 @@
 // shared: resolve profile and build a CraftClient for a command.
 import { CraftClient, type CraftClientOptions } from "../lib/client.ts";
 import { resolveProfile } from "./config.ts";
-import { parseArgs, type ParsedArgs } from "./args.ts";
+import { parseArgs, type FlagSpec, type ParsedArgs } from "./args.ts";
 
 type ClientTuning = Pick<CraftClientOptions, "timeoutMs" | "retries" | "backoffBaseMs">;
 
@@ -21,16 +21,16 @@ export async function buildClient(
   return { client, profile: resolved.profileName };
 }
 
+export const GLOBAL_FLAGS: Record<string, FlagSpec> = {
+  profile: { type: "string" },
+  json: { type: "boolean" },
+  quiet: { type: "boolean" },
+  api: { type: "boolean" },
+  source: { type: "string" },
+  select: { type: "string" },
+  "dry-run": { type: "boolean" },
+};
+
 export function parseWithGlobals(argv: string[], spec: Parameters<typeof parseArgs>[1] = {}) {
-  const flags = {
-    ...(spec.flags ?? {}),
-    profile: { type: "string" as const },
-    json: { type: "boolean" as const },
-    quiet: { type: "boolean" as const },
-    api: { type: "boolean" as const },
-    source: { type: "string" as const },
-    select: { type: "string" as const },
-    "dry-run": { type: "boolean" as const },
-  };
-  return parseArgs(argv, { ...spec, flags });
+  return parseArgs(argv, { ...spec, flags: { ...(spec.flags ?? {}), ...GLOBAL_FLAGS } });
 }

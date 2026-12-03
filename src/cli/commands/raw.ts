@@ -8,11 +8,10 @@ export async function runRaw(argv: string[]) {
     flags: {
       query: { type: "string", multi: true },
       body: { type: "string" },
-      header: { type: "string", multi: true },
     },
   });
   const [method, path] = args.positional;
-  if (!method || !path) throw new Error("usage: craft raw <METHOD> <path> [--query k=v] [--body FILE|-] [--header k:v]");
+  if (!method || !path) throw new Error("usage: craft raw <METHOD> <path> [--query k=v] [--body FILE|-]");
 
   const query: Record<string, string> = {};
   for (const kv of (args.flags.query as string[] | undefined) ?? []) {

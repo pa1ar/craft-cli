@@ -134,6 +134,7 @@ export async function runMedia(argv: string[]): Promise<void> {
 
   if (sub === "analyze") {
     const args = parseWithGlobals(rest, {
+      passthrough: true, // extra flags go to the media-analyze skill
       flags: {
         estimate: { type: "boolean" },
         "max-cost": { type: "number" },
