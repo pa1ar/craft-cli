@@ -3,7 +3,7 @@ import { parseWithGlobals, buildClient } from "../client-factory.ts";
 import { getJournal } from "../journal-singleton.ts";
 import { readStdin } from "../args.ts";
 import { dim, bold, err, jsonOutForArgs } from "../format.ts";
-import { keepStyle, priorFields } from "../../lib/block-style.ts";
+import { keepStyle, postFields, priorFields } from "../../lib/block-style.ts";
 import { walkBlocks } from "../../lib/client.ts";
 
 export async function runPatch(argv: string[]) {
@@ -87,7 +87,7 @@ export async function runPatch(argv: string[]) {
       docId,
       blockIds: [match.id],
       pre: [priorFields(match.block, sent)],
-      post: [{ ...sent, markdown: res.items?.[0]?.markdown ?? updatedMarkdown }],
+      post: [postFields(res.items?.[0], sent)],
     });
   } catch (e) {
     console.error(dim(`journal warning: ${(e as Error).message}`));

@@ -118,6 +118,8 @@ describe("names agents already use", () => {
     expect(prepare(["blocks", "get", ID, "--format", "json"]).argv).toEqual(["blocks", "get", ID, "--json"]);
     expect(prepare(["blocks", "get", ID, "--format=markdown"]).argv).toEqual(["blocks", "get", ID]);
     expect(prepare(["col", "schema", ID, "--format", "schema"]).argv).toContain("--format");
+    expect(prepare(["blocks", "append", PAGE, "--markdown", "--format=json"]).argv).toEqual(["blocks", "append", PAGE, "--markdown", "--format=json"]);
+    expect(prepare(["patch", PAGE, "--old", "--format", "--new", "x"]).argv).toEqual(["patch", PAGE, "--old", "--format", "--new", "x"]);
     expect(() => prepare(["blocks", "get", ID, "--format", "xml"])).toThrow("use --json for JSON");
   });
 
@@ -198,6 +200,15 @@ describe("updates keep the block's look", () => {
     expect((await run(["undo"])).code).toBe(1);
     expect((await run(["undo", ID])).code).toBe(0);
     expect(requests.at(-1)!.body).toEqual({ blocks: [{ id: ID, markdown: "## Title", textStyle: "h2" }] });
+  });
+  test("undo stops when the style changed after the edit", async () => {
+    expect((await run(["blocks", "update", ID, "--indent", "1"])).code).toBe(0);
+    block.indentationLevel = 2;
+    const refused = await run(["undo", ID]);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain("indentationLevel");
+    expect((await run(["undo", ID, "--force"])).code).toBe(0);
+    expect(requests.at(-1)!.body.blocks[0].indentationLevel).toBe(0);
   });
   test("patch keeps replacement text literal", async () => {
     block = { id: ID, type: "text", markdown: "cost X now" };

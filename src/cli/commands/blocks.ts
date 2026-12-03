@@ -7,7 +7,7 @@ import { resolveProfile } from "../config.ts";
 import { getJournal } from "../journal-singleton.ts";
 import type { Position } from "../../lib/types.ts";
 import type { BlockUpdate } from "../../lib/blocks.ts";
-import { keepStyle, priorFields } from "../../lib/block-style.ts";
+import { keepStyle, postFields, priorFields } from "../../lib/block-style.ts";
 import { readShapeOptions, shapeMarkdown, applyCharacterBudget } from "../read-shaping.ts";
 
 export async function runBlocks(argv: string[]) {
@@ -223,7 +223,7 @@ export async function runBlocks(argv: string[]) {
           docId,
           blockIds: sent.map((u) => u.id),
           pre: known.length ? known.map((u) => priorFields(prior.get(u.id), u)) : null,
-          post: sent.map((u) => ({ ...u, markdown: res.items?.find((b: any) => b.id === u.id)?.markdown ?? u.markdown })),
+          post: sent.map((u) => postFields(res.items?.find((b: any) => b.id === u.id), u)),
         });
       } catch (e) {
         console.error(dim(`journal warning: ${(e as Error).message}`));
