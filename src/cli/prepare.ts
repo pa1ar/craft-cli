@@ -1,4 +1,4 @@
-import { closest } from "./args.ts";
+import { closest, type FlagSpec } from "./args.ts";
 import { GLOBAL_FLAGS, parseWithGlobals } from "./client-factory.ts";
 import { COMMANDS, canonicalArgv, commandPath, flagSpec, renderHelp, subcommandHint, subcommands, wantsHelp } from "./help.ts";
 
@@ -53,7 +53,7 @@ export function prepare(input: string[]): Prepared {
     const tip = subcommandHint(path, sub) ?? (near ? `did you mean craft ${path} ${near}?` : `use ${subs.join("|")}`);
     throw new Error(`unknown: ${path} ${sub}; ${tip}`);
   }
-  if (!COMMANDS[path]!.flags?.format) argv = translateFormat(argv);
+  if (!COMMANDS[path]!.flags?.format) argv = translateFormat(argv, { ...flagSpec(path), ...GLOBAL_FLAGS });
   try {
     parseWithGlobals(argv.slice(path.split(" ").length), { flags: flagSpec(path) });
   } catch (e) {
@@ -63,11 +63,17 @@ export function prepare(input: string[]): Prepared {
 }
 
 /** Accept MCP's `--format json|markdown` as --json or the default output. */
-function translateFormat(argv: string[]): string[] {
+function translateFormat(argv: string[], spec: Record<string, FlagSpec>): string[] {
   const out: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const token = argv[i]!;
     if (token === "--") return [...out, ...argv.slice(i)];
+    const takesValue = token.startsWith("--") && spec[token.slice(2)] !== undefined && spec[token.slice(2)]!.type !== "boolean";
+    if (takesValue) { // the next token is this flag's text, whatever it looks like
+      out.push(token);
+      if (i + 1 < argv.length) out.push(argv[++i]!);
+      continue;
+    }
     const isFlag = token === "--format";
     const value = isFlag ? argv[i + 1] : token.startsWith("--format=") ? token.slice("--format=".length) : undefined;
     if (value === "json") out.push("--json");

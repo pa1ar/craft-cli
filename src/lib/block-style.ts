@@ -39,6 +39,18 @@ export function priorFields(prior: unknown, sent: BlockUpdate): BlockUpdate {
   return out;
 }
 
+/** What the block looks like after the update, as the API stored it. */
+export function postFields(result: unknown, sent: BlockUpdate): BlockUpdate {
+  return result ? priorFields(result, sent) : sent;
+}
+
+/** First field whose current value differs from the recorded one. */
+export function changedField(current: unknown, recorded: BlockUpdate): string | undefined {
+  const now = priorFields(current, recorded);
+  return Object.keys(recorded).find((key) =>
+    key !== "id" && recorded[key] !== undefined && JSON.stringify(now[key]) !== JSON.stringify(recorded[key]));
+}
+
 const KEPT_TEXT_STYLE = /^(h[1-6]|caption)$/;
 const OWN_TEXT_STYLE = /^\s*([-*+]\s+|\d+[.)]\s+)?(#{1,6}\s|<caption>|<page>|<card>)/;
 const LIST_MARKER = /^\s*([-*+]|\d+[.)])\s/;

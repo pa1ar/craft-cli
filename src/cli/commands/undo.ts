@@ -1,6 +1,7 @@
 // craft undo [docId|blockId] - revert last CLI mutation
 import { parseWithGlobals, buildClient } from "../client-factory.ts";
 import { getJournal } from "../journal-singleton.ts";
+import { changedField } from "../../lib/block-style.ts";
 import { dim, bold, err } from "../format.ts";
 
 export async function runUndo(argv: string[]) {
@@ -119,20 +120,20 @@ export async function runUndo(argv: string[]) {
     // verify current state matches post (hasn't been modified since)
     if (!args.flags.force) {
       for (const expected of postBlocks as any[]) {
-        if (!expected?.id || expected?.markdown === undefined) continue;
+        if (!expected?.id || (expected.markdown === undefined && last.op === "task-update")) continue;
         try {
           const current = (await client.blocks.get(expected.id, {
             format: "json",
             maxDepth: 0,
           })) as any;
-          if (current.markdown !== expected.markdown) {
-            console.error(err(`block ${expected.id} was modified since your edit`));
-            console.error(
-              `  ${dim("expected:")} ${expected.markdown?.slice(0, 80)}`
-            );
-            console.error(
-              `  ${dim("current:")}  ${current.markdown?.slice(0, 80)}`
-            );
+          const changed = last.op === "task-update"
+            ? (current.markdown !== expected.markdown ? "markdown" : undefined)
+            : changedField(current, expected);
+          if (changed) {
+            const show = (value: unknown) => String(typeof value === "string" ? value : JSON.stringify(value)).slice(0, 80);
+            console.error(err(`block ${expected.id} was modified since your edit (${changed})`));
+            console.error(`  ${dim("expected:")} ${show(expected[changed])}`);
+            console.error(`  ${dim("current:")}  ${show(current[changed])}`);
             console.error(dim("\nuse --force to override"));
             process.exit(1);
           }
