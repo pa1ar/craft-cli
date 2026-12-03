@@ -121,7 +121,7 @@ craft folders ls                 folder tree
 craft folders mk / rm            create / delete folders
 
 craft docs ls                    list documents (unfiltered: local-first in auto)
-craft docs search "query"        search content (local FTS5 or API RE2)
+craft search "query"             search content (local FTS5 or API RE2)
 craft read <id>                  read cached Markdown, with API fallback
 craft read <id> --outline        list headings with line numbers
 craft read <id> --budget 2000     bound output for an agent
@@ -135,7 +135,9 @@ craft blocks get <id>            read a block tree
 craft blocks search <doc> "re"   search within a document
 craft blocks append <doc> --markdown "text"
 craft blocks append --date today --markdown "text"
-craft blocks insert / update / mv / rm
+craft blocks append --sibling <block> --position before --markdown "text"
+craft blocks insert / mv / rm    same targets: page, --date or --sibling
+craft blocks update <id> --markdown "text" | --style h3 | --list toggle --indent 1
 craft blocks mermaid <doc> --file diagram.mmd # rendered diagram in Craft
 
 craft tasks                       all tasks across the space
@@ -164,7 +166,7 @@ craft wb mk / el add / el get / el update / el rm
 craft patch <doc> --old STR --new STR  find and replace in blocks
 craft cat <id> [id...]               read multiple docs at once
 craft diff <id>                      compare to last known state
-craft undo [id] [--force]            revert last mutation
+craft undo <id>|--last [--force]     revert the last CLI change
 craft log [id] [--last N]            mutation history
 
 craft raw GET|POST|... /path     escape hatch for any API endpoint
@@ -177,7 +179,19 @@ craft media analyze <blockId>    analyze Craft media, preferring the local asset
 craft media replace <blockId> <file>  upload, verify, and replace media
 ```
 
-Global flags: `--json`, `--select id,title`, `--profile NAME`, `--quiet`, `--depth N`, `--no-links`, `--source auto|api|local`, `--api`, `--dry-run` on writes.
+Global flags: `--json`, `--select id,title`, `--profile NAME`, `--quiet`, `--source auto|api|local`, `--api`, `--dry-run` on writes.
+
+`craft <command> --help` lists flags and examples and never executes anything. Unknown commands and flags fail before any request.
+
+### Agent skills
+
+| Skill | Folder | Use |
+| --- | --- | --- |
+| craft-cli | `skill/` | commands, safe editing, references for reading, recipes, API limits and `craft lib` |
+| craft-writing | `agent-skills/craft-writing/` | block types, typed JSON, layout |
+| craft-canvas | `agent-skills/craft-canvas/` | whiteboards and Excalidraw import |
+
+`./install.sh --skill-only --skill-dir PATH` links all three. They follow the [Agent Skills](https://agentskills.io) format, so any agent that reads `SKILL.md` can use them.
 
 ### Mermaid diagrams
 

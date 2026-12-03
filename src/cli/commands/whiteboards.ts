@@ -1,4 +1,5 @@
 import { parseWithGlobals, buildClient } from "../client-factory.ts";
+import { buildPosition } from "./blocks.ts";
 import { readStdin } from "../args.ts";
 import { err, jsonOutForArgs } from "../format.ts";
 
@@ -14,6 +15,8 @@ export async function runWhiteboards(argv: string[]) {
     flags: {
       parent: { type: "string" },
       position: { type: "string" },
+      date: { type: "string" },
+      sibling: { type: "string" },
     },
   });
   const { client } = await buildClient(args);
@@ -21,11 +24,7 @@ export async function runWhiteboards(argv: string[]) {
   switch (sub) {
     case "mk":
     case "create": {
-      if (!args.flags.parent) throw new Error("usage: craft wb mk --parent PAGE_ID");
-      const position = {
-        position: (args.flags.position as any) ?? "end",
-        pageId: args.flags.parent as string,
-      };
+      const position = buildPosition(args.flags.parent as string | undefined, args.flags);
       if (args.flags["dry-run"]) {
         const preview = { op: "whiteboards.create", position };
         console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : "dry-run: would create whiteboard");

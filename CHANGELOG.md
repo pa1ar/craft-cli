@@ -8,6 +8,29 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-03
+
+### Added
+- `craft <command> [subcommand] --help` and `craft help <command>` for every command, with flags and examples. Help is answered before dispatch and never executes anything.
+- `--sibling ID` with `--position before|after` on `blocks append|insert|mermaid|mv`, `col mk` and `wb mk`; `--date` on `col mk` and `wb mk`.
+- `blocks update` style flags: `--style`, `--list`, `--indent`, `--color`, `--decorations`, `--align`, `--task-state`. `--blocks FILE|-` updates many blocks.
+- `blocks get --date`, `craft search`, `craft --version`, global flags before the command.
+- Craft MCP names such as `collections items-add`, `documents list` and `--format json` are accepted.
+- `canonical` ownership (`craft` or `github`) in `craft lib`: `list`, `pick` and `get` report it, `sync` mirrors only Craft-owned rows, and `sync --adopt` takes over an existing GitHub folder (#8).
+- Bundled `craft-writing` and `craft-canvas` agent skills; the `craft-cli` skill is 5 KB with details in `references/`.
+
+### Changed
+- Unknown commands and flags, non-numeric numbers and impossible placements now fail before any request. They were ignored before.
+- `craft undo` needs an id or `--last`: the journal is shared by every agent on the machine.
+- `blocks update` and `patch` keep heading style and indentation; `undo` restores style changes.
+- `raw --header` is gone; it was never sent.
+
+### Fixed
+- `blocks update ID --font X` with an empty pipe no longer wipes the text.
+- `undo` after `blocks update` no longer reports a false later edit.
+- `patch` inserts `$&` and similar text literally; `--flag=a=b` keeps everything after the first `=`.
+- Text arguments such as `- [ ] buy milk` are no longer read as short flags.
+
 ## [0.12.0] - 2026-12-01
 
 ### Added

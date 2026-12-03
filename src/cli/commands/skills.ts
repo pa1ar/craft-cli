@@ -24,6 +24,7 @@ export async function runSkills(argv: string[]): Promise<void> {
   }
 
   const args = parseWithGlobals(rest, {
+    passthrough: true, // `skills run` forwards flags to the skill command
     flags: {
       estimate: { type: "boolean" },
       "max-cost": { type: "number" },

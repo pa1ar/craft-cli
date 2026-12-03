@@ -5,7 +5,7 @@
 #   1. verifies bun is installed (prints install hint if missing)
 #   2. installs dependencies and builds the compiled binary
 #   3. symlinks dist/craft -> ~/.local/bin/craft (creates dir if missing)
-#   4. optionally links the bundled skill into an explicitly selected skills directory
+#   4. optionally links the bundled skills into an explicitly selected skills directory
 #   5. prints next-step instructions for connection, read source, and skill registration
 #
 # safe to re-run: binary symlink uses `ln -sf`, skill symlink uses `ln -sfn`
@@ -14,8 +14,8 @@
 # are preserved and a warning is printed.
 #
 # usage: ./install.sh                           (install binary)
-#        ./install.sh --skill-dir PATH          (also link PATH/craft-cli)
-#        ./install.sh --skill-only --skill-dir PATH  (link skill, skip build)
+#        ./install.sh --skill-dir PATH          (also link craft-cli, craft-writing, craft-canvas)
+#        ./install.sh --skill-only --skill-dir PATH  (link skills, skip build)
 # Install a checkout of a public release tag for normal use; main is development.
 
 set -euo pipefail
@@ -101,18 +101,22 @@ fi
 if [[ -n "$SKILL_DIR" ]]; then
   mkdir -p "$SKILL_DIR"
   SKILL_DIR="$(cd "$SKILL_DIR" && pwd)"
-  SKILL_TARGET="$SKILL_DIR/craft-cli"
-  if [[ -L "$SKILL_TARGET" ]]; then
-    ln -sfn "$REPO_ROOT/skill" "$SKILL_TARGET"
-    ok "refreshed skill symlink → $SKILL_TARGET"
-  elif [[ -e "$SKILL_TARGET" ]]; then
-    warn "$SKILL_TARGET already exists and is not a symlink"
-    warn "to switch to the bundled skill, back it up before re-linking"
-    warn "preserve it, review release compatibility, then re-run with --skill-only --skill-dir \"$SKILL_DIR\""
-  else
-    ln -sfn "$REPO_ROOT/skill" "$SKILL_TARGET"
-    ok "linked skill → $SKILL_TARGET"
-  fi
+  link_skill() {
+    local source="$1" target="$SKILL_DIR/$2"
+    if [[ -L "$target" ]]; then
+      ln -sfn "$source" "$target"
+      ok "refreshed skill symlink → $target"
+    elif [[ -e "$target" ]]; then
+      warn "$target already exists and is not a symlink"
+      warn "preserve it, review release compatibility, then re-run with --skill-only --skill-dir \"$SKILL_DIR\""
+    else
+      ln -sfn "$source" "$target"
+      ok "linked skill → $target"
+    fi
+  }
+  link_skill "$REPO_ROOT/skill" craft-cli
+  link_skill "$REPO_ROOT/agent-skills/craft-writing" craft-writing
+  link_skill "$REPO_ROOT/agent-skills/craft-canvas" craft-canvas
 else
   info "skill not linked; use --skill-dir PATH after choosing the canonical or harness skills directory"
 fi
@@ -125,6 +129,6 @@ printf "  2. ${BOLD}craft source auto${RESET}\n"
 printf "     on macOS with Craft Desktop; use source api on Linux / headless hosts\n"
 printf "  3. ${BOLD}command -v craft && craft doctor --json${RESET}\n"
 printf "     verify PATH, connection, source and local availability\n"
-printf "\nagent docs: ${BOLD}$REPO_ROOT/skill/SKILL.md${RESET}\n"
+printf "\nagent docs: ${BOLD}$REPO_ROOT/skill/SKILL.md${RESET} and ${BOLD}agent-skills/${RESET}\n"
 printf "register:   ${BOLD}use the user's canonical skill location, or this harness's user-skill directory${RESET}\n"
 printf "humans:     ${BOLD}$REPO_ROOT/README.md${RESET}\n"

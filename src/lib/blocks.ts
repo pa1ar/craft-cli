@@ -83,10 +83,17 @@ export function normalizeCraftMediaBlocks(blocks: BlockInsert[]): BlockInsert[] 
 
 export interface BlockUpdate {
   id: string;
+  markdown?: string;
+  textStyle?: string;
   listStyle?: string;
   indentationLevel?: number;
-  markdown?: string;
+  decorations?: string[];
+  color?: string;
+  textAlignment?: string;
+  taskInfo?: Record<string, unknown>;
   font?: string;
+  // passthrough: the API validates other optional fields
+  [key: string]: unknown;
 }
 
 export interface SearchInDocOpts {
@@ -153,7 +160,7 @@ export function makeBlocks(c: CraftClient) {
     },
 
     /** Convenience: append markdown to a page or daily note */
-    async append(markdown: string, target: { pageId: string } | { date: string }) {
+    async append(markdown: string, target: { pageId: string } | { date: string } | Position) {
       const position = { position: "end" as const, ...target } as Position;
       return this.insertMarkdown(markdown, position);
     },

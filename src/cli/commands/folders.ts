@@ -7,6 +7,7 @@ export async function runFolders(argv: string[]) {
   const args = parseWithGlobals(rest, {
     flags: {
       table: { type: "boolean" },
+      tree: { type: "boolean" }, // default output; accepted because help has always listed it
       parent: { type: "string" },
       to: { type: "string" },
     },

@@ -3,6 +3,7 @@ import { parseWithGlobals, buildClient } from "../client-factory.ts";
 import { getJournal } from "../journal-singleton.ts";
 import { readStdin } from "../args.ts";
 import { dim, bold, err, jsonOutForArgs } from "../format.ts";
+import { keepStyle, priorFields } from "../../lib/block-style.ts";
 import { walkBlocks } from "../../lib/client.ts";
 
 export async function runPatch(argv: string[]) {
@@ -42,11 +43,11 @@ export async function runPatch(argv: string[]) {
   const tree = await client.blocks.get(docId, { format: "json", maxDepth: -1 });
 
   // find blocks containing the old text
-  type BlockHit = { id: string; markdown: string };
+  type BlockHit = { id: string; markdown: string; block: any };
   const matches: BlockHit[] = [];
   walkBlocks(tree, (b: any) => {
     if (b.id && typeof b.markdown === "string" && b.markdown.includes(oldText!)) {
-      matches.push({ id: b.id, markdown: b.markdown });
+      matches.push({ id: b.id, markdown: b.markdown, block: b });
     }
   });
 
@@ -65,7 +66,7 @@ export async function runPatch(argv: string[]) {
   }
 
   const match = matches[0]!;
-  const updatedMarkdown = match.markdown.replace(oldText, newText);
+  const updatedMarkdown = match.markdown.replace(oldText, () => newText!);
 
   if (args.flags["dry-run"]) {
     console.log(`${bold("would update")} ${dim(match.id)}`);
@@ -75,7 +76,8 @@ export async function runPatch(argv: string[]) {
   }
 
   // perform the update
-  await client.blocks.update([{ id: match.id, markdown: updatedMarkdown }]);
+  const sent = keepStyle(match.block, { id: match.id, markdown: updatedMarkdown });
+  const res = await client.blocks.update([sent]);
 
   // journal
   try {
@@ -84,8 +86,8 @@ export async function runPatch(argv: string[]) {
       op: "patch",
       docId,
       blockIds: [match.id],
-      pre: [{ id: match.id, markdown: match.markdown }],
-      post: [{ id: match.id, markdown: updatedMarkdown }],
+      pre: [priorFields(match.block, sent)],
+      post: [{ ...sent, markdown: res.items?.[0]?.markdown ?? updatedMarkdown }],
     });
   } catch (e) {
     console.error(dim(`journal warning: ${(e as Error).message}`));

@@ -3,6 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync,
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { prepare } from "../../src/cli/prepare.ts";
+
 const repo = resolve(import.meta.dir, "../..");
 const temporary: string[] = [];
 function directory() {
@@ -24,6 +26,9 @@ describe("explicit installer skill registration", () => {
     expect(result.exitCode).toBe(0);
     expect(readlinkSync(join(root, "craft-cli"))).toBe(join(repo, "skill"));
     expect(existsSync(join(root, "craft-cli", "references", "skill-library.md"))).toBe(true);
+    for (const name of ["craft-writing", "craft-canvas"]) {
+      expect(existsSync(join(root, name, "SKILL.md"))).toBe(true);
+    }
   });
 
   test("refreshes a directory symlink without following its target", () => {
@@ -52,4 +57,35 @@ describe("explicit installer skill registration", () => {
     expect(install("--skill-dir").exitCode).toBe(1);
     expect(install("--skill-dir", "--help").exitCode).toBe(1);
   });
+});
+
+describe("bundled agent skills", () => {
+  const skills = { "craft-cli": "skill", "craft-writing": "agent-skills/craft-writing", "craft-canvas": "agent-skills/craft-canvas" };
+  for (const [name, folder] of Object.entries(skills)) {
+    test(`${name} is small, valid, self-contained and free of private data`, () => {
+      const text = readFileSync(join(repo, folder, "SKILL.md"), "utf8");
+      const [, front] = text.match(/^---\n([\s\S]*?)\n---\n/)!;
+      expect(front).toContain(`name: ${name}\n`);
+      expect(front!.match(/description: (.+)/)![1]!.length).toBeLessThanOrEqual(1024);
+      expect(text.length).toBeLessThan(8000);
+      expect(text).not.toMatch(/pavel|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+      for (const [, target] of text.matchAll(/\]\((references\/[^)]+)\)/g)) {
+        expect(existsSync(join(repo, folder, target!))).toBe(true);
+        expect(readFileSync(join(repo, folder, target!), "utf8")).not.toMatch(/pavel/i);
+      }
+    });
+    test(`${name} shows only commands and flags the CLI accepts`, () => {
+      const dir = join(repo, folder);
+      const files = [join(dir, "SKILL.md"), ...(name === "craft-cli" ? ["caveats", "reading", "recipes"].map((f) => join(dir, "references", `${f}.md`)) : [])];
+      for (const file of files) {
+        for (const line of readFileSync(file, "utf8").replace(/\\\n\s*/g, " ").split("\n")) {
+          const call = line.match(/(?:^|\| )craft ([a-z].*?)(?:\s{2,}#.*)?$/)?.[1];
+          if (!call || line.startsWith("|")) continue;
+          const argv = [...call.split(" | ")[0]!.split(" #")[0]!.matchAll(/'([^']*)'|"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]!);
+          const end = argv.findIndex((a) => [">", "|", "&&", "||"].includes(a));
+          expect(() => prepare(end === -1 ? argv : argv.slice(0, end))).not.toThrow();
+        }
+      }
+    });
+  }
 });
