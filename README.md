@@ -166,7 +166,7 @@ craft wb mk / el add / el get / el update / el rm
 craft patch <doc> --old STR --new STR  find and replace in blocks
 craft cat <id> [id...]               read multiple docs at once
 craft diff <id>                      compare to last known state
-craft undo <id>|--last [--force]     revert the last CLI change
+craft undo <id>|--last [--dry-run] [--yes]  show one CLI change, confirm, revert it
 craft log [id] [--last N]            mutation history
 
 craft raw GET|POST|... /path     escape hatch for any API endpoint
@@ -182,6 +182,19 @@ craft media replace <blockId> <file>  upload, verify, and replace media
 Global flags: `--json`, `--select id,title`, `--profile NAME`, `--quiet`, `--source auto|api|local`, `--api`, `--dry-run` on writes.
 
 `craft <command> --help` lists flags and examples and never executes anything. Unknown commands and flags fail before any request.
+
+### Undo
+
+`craft undo` reverts one change from the local journal (`~/.cache/craft-cli/journal.db`), which every agent on the machine shares.
+
+- It needs an id from `craft log` or `--last`. A bare `craft undo` does nothing.
+- It first prints the journal entry, document, time and each block's text now and after.
+- `--dry-run` stops there and reads nothing from Craft. `--dry-run --json` returns the plan.
+- On a terminal it asks y/N. Without a terminal it refuses and exits 1 unless `--yes` (`-y`) is passed.
+- Running undo again reverts the next older change, never the previous undo.
+- There is no redo: Craft's API has none. The text an undo replaced stays in `craft log --json`.
+- Deletes and moves cannot be undone.
+- `--help` and `-h` on any command print help and exit 0 before anything runs. Unknown flags exit 1 before any request.
 
 ### Agent skills
 

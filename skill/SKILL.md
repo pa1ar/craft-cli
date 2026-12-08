@@ -52,6 +52,7 @@ craft blocks mv BLOCK --sibling OTHER
 craft upload photo.png --sibling BLOCK
 craft docs mk 'Title' --folder ID
 craft undo ID --dry-run                                       # page you appended to, or block you updated
+craft undo ID --yes                                           # revert it; without --yes undo refuses
 ```
 
 - Text with quotes, `$` or backticks: use `--file` or a quoted heredoc on stdin instead of `--markdown`.
@@ -59,6 +60,7 @@ craft undo ID --dry-run                                       # page you appende
 - Use `insert` to copy media, link cards or tables; `append` turns them into text.
 - Writes print the new ids. `--json` returns the blocks.
 - Other agents share the journal, so never `craft undo --last` on their work.
+- Undo again reverts the next older change, not the undo. There is no redo. Read `--dry-run` before `--yes`.
 - `patch` matches the block Markdown that `--json` shows, including `**bold**` and link markup.
 
 ## Tasks, reminders, collections

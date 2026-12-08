@@ -60,9 +60,12 @@ Pass bare source without fences. Craft renders the block; the API returns the so
 craft log PAGE --last 5
 craft diff PAGE
 craft undo PAGE --dry-run
+craft undo PAGE --yes
 ```
 
 The journal (`~/.cache/craft-cli/journal.db`) is shared by every agent on the machine. `undo` therefore wants an id.
+
+`undo` prints the journal entry, document, time and block text before it writes. Without a terminal it refuses unless `--yes` is passed. A second undo reverts the next older change, not the first undo, and there is no redo. The text an undo replaced stays in `craft log --json`.
 
 ## TypeScript
 

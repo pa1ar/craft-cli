@@ -198,16 +198,16 @@ describe("updates keep the block's look", () => {
     expect((await run(["blocks", "update", ID, "--markdown", "Renamed"])).code).toBe(0);
     expect(block.markdown).toBe("## Renamed");
     expect((await run(["undo"])).code).toBe(1);
-    expect((await run(["undo", ID])).code).toBe(0);
+    expect((await run(["undo", ID, "--yes"])).code).toBe(0);
     expect(requests.at(-1)!.body).toEqual({ blocks: [{ id: ID, markdown: "## Title", textStyle: "h2" }] });
   });
   test("undo stops when the style changed after the edit", async () => {
     expect((await run(["blocks", "update", ID, "--indent", "1"])).code).toBe(0);
     block.indentationLevel = 2;
-    const refused = await run(["undo", ID]);
+    const refused = await run(["undo", ID, "-y"]);
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain("indentationLevel");
-    expect((await run(["undo", ID, "--force"])).code).toBe(0);
+    expect((await run(["undo", ID, "--force", "--yes"])).code).toBe(0);
     expect(requests.at(-1)!.body.blocks[0].indentationLevel).toBe(0);
   });
   test("patch keeps replacement text literal", async () => {
