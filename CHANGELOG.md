@@ -8,6 +8,12 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+### Changed
+- `craft undo` prints the journal entry, document, time and block text it would revert, then asks y/N on a terminal. Without a terminal it refuses and exits 1 unless `--yes` (`-y`) is passed.
+- `craft undo --dry-run` reads nothing from Craft; `--dry-run --json` returns the plan.
+- `craft undo` help and output say that a second undo reverts the next older change and that there is no redo.
+- `craft log` shows the journal entry number.
+
 ## [0.13.0] - 2026-12-03
 
 ### Added

@@ -2,7 +2,7 @@
 // so asking for help never reads stdin, builds a client or sends a request.
 import type { FlagSpec } from "./args.ts";
 
-type FlagDef = [type: "string" | "number" | "boolean" | "multi", about: string];
+type FlagDef = [type: "string" | "number" | "boolean" | "multi", about: string, short?: string];
 
 export interface CommandHelp {
   about: string;
@@ -212,10 +212,23 @@ export const COMMANDS: Record<string, CommandHelp> = {
     notes: ["Matches block Markdown as --json shows it, including **bold** and link markup."],
   },
   undo: {
-    about: "Revert the last CLI change to a document or block.",
-    usage: ["craft undo <id> [--dry-run] [--force]", "craft undo --last"],
-    flags: { force: ["boolean", "ignore later edits"], last: ["boolean", "newest change on this machine, whoever made it"] },
-    notes: ["<id> is the id craft log shows: the target page for append and insert, the block for update.", "Deletes and moves cannot be undone."],
+    about: "Revert one CLI change from the journal, after showing it and asking.",
+    usage: ["craft undo <id> [--dry-run] [--yes] [--force]", "craft undo --last [--dry-run] [--yes]"],
+    flags: {
+      "dry-run": ["boolean", "show what would be reverted; reads and writes nothing in Craft"],
+      yes: ["boolean", "revert without asking; required when not on a terminal", "y"],
+      force: ["boolean", "revert even if the block changed since"],
+      last: ["boolean", "newest change on this machine, whoever made it"],
+    },
+    notes: [
+      "<id> is the id craft log shows: the target page for append and insert, the block for update.",
+      "Undo first prints the journal entry, document, time and each block's text now and after.",
+      "On a terminal it asks y/N. Elsewhere it refuses without --yes and exits 1.",
+      "Running undo again reverts the next older change, never the previous undo.",
+      "There is no redo: Craft's API has none. The text an undo replaced stays in craft log --json.",
+      "Deletes and moves cannot be undone.",
+    ],
+    examples: ["craft undo PAGE --dry-run", "craft undo PAGE --yes"],
   },
   log: { about: "Show changes made through the CLI.", usage: ["craft log [docId] [--last N] [--since DATE]"], flags: { last: ["number", "number of entries"], since: ["string", "ISO date"] }, notes: ["Entries are filed under the write target: the page for append and insert, the block for update. Other agents on this machine share the log."] },
   comment: { about: "Comment on a block.", usage: ["craft comment <blockId> <text>"] },
@@ -390,7 +403,8 @@ export function subcommandHint(group: string, sub: string): string | undefined {
 export function flagSpec(path: string): Record<string, FlagSpec> {
   const out: Record<string, FlagSpec> = {};
   for (const [name, [type]] of Object.entries(COMMANDS[path]?.flags ?? {})) {
-    out[name] = type === "multi" ? { type: "string", multi: true } : { type };
+    const def = COMMANDS[path]!.flags![name]!;
+    out[name] = type === "multi" ? { type: "string", multi: true } : { type, ...(def[2] ? { alias: def[2] } : {}) };
   }
   return out;
 }
@@ -413,7 +427,7 @@ export function renderHelp(path: string): string {
   }
   const flags = Object.entries(help.flags ?? {});
   if (flags.length) {
-    const label = ([name, [type]]: [string, FlagDef]) => `--${name}${type === "boolean" ? "" : type === "number" ? " N" : " VALUE"}`;
+    const label = ([name, [type, , short]]: [string, FlagDef]) => `${short ? `-${short}, ` : ""}--${name}${type === "boolean" ? "" : type === "number" ? " N" : " VALUE"}`;
     const width = Math.max(...flags.map((f) => label(f).length));
     lines.push("", "Flags", ...flags.map((f) => `  ${label(f).padEnd(width)}  ${f[1][1]}`));
   }

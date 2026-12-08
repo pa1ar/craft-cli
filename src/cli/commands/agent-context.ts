@@ -92,7 +92,7 @@ export async function runAgentContext(argv: string[]): Promise<void> {
       { command: "links map", use: "raw link pairs or block references, incl. daily notes" },
       { command: "cat", use: "read multiple docs" },
       { command: "diff", use: "compare current doc to last journal snapshot" },
-      { command: "undo", use: "revert the last CLI change to the given document or block id" },
+      { command: "undo", use: "revert the last CLI change to the given document or block id; prints the change first, needs --yes without a terminal, no redo" },
       { command: "which", use: "map capability words to commands" },
       { command: "skills ls/search/show/validate/run", use: "discover and run bundled/local automation skills" },
       { command: "lib setup/list/pick/get/resource/refresh/export/sync/hook", use: "canonical Craft skill document, keyword or optional Jev selection, scoped API/local packages, managed mirrors and prompt hooks" },

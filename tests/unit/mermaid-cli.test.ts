@@ -49,7 +49,7 @@ describe("Mermaid CLI flow", () => {
     const read = await run(["blocks", "get", ID, "--json"]);
     expect(read.code).toBe(0);
     expect(JSON.parse(read.stdout).rawCode).toBe(SOURCE);
-    expect((await run(["undo", PAGE])).code).toBe(0);
+    expect((await run(["undo", PAGE, "--yes"])).code).toBe(0);
     expect(block).toBeNull();
     expect(requests[0].body.position).toEqual({ pageId: PAGE, position: "start" });
     expect(requests.at(-1)?.body).toEqual({ blockIds: [ID] });

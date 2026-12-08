@@ -33,6 +33,7 @@ export async function runLog(argv: string[]) {
   console.log(
     table(
       mutations.map((m) => ({
+        entry: m.id,
         ts: m.ts.slice(0, 19).replace("T", " "),
         op: m.op,
         doc: m.docId.length > 36 ? m.docId.slice(0, 33) + "..." : m.docId,

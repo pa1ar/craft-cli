@@ -94,7 +94,10 @@ Write
   reminders add <blockId>... [--at ISO8601]       (omit --at to Save for later)
   reminders reschedule <id>... --at ISO8601|none
   reminders complete|reopen|rm <id>...
-  undo <id>|--last [--force] [--dry-run]  revert the last CLI change to a document or block
+  undo <id>|--last [--dry-run] [--yes] [--force]
+                                          show one CLI change, confirm, revert it.
+                                          needs --yes without a terminal. undo again
+                                          reverts the next older change; no redo
 
 Collections
   col ls [--doc ID]

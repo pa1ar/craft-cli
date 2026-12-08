@@ -30,7 +30,7 @@ const CAPABILITIES = [
   { keys: ["backlink", "backlinks", "incoming", "links"], command: "craft links in <id>", why: "find backlinks (Craft /internal-links)" },
   { keys: ["outgoing", "references", "forthlinks", "links"], command: "craft links out <id>", why: "documents a doc references" },
   { keys: ["link graph", "link map", "daily links"], command: "craft links map [--from-date today]", why: "raw link pairs for the space or a daily note" },
-  { keys: ["undo", "revert"], command: "craft undo <id> --dry-run", why: "preview or revert last mutation" },
+  { keys: ["undo", "revert"], command: "craft undo <id> --dry-run", why: "preview the last change to an id; revert it with --yes" },
   { keys: ["history", "log", "journal"], command: "craft log [docId]", why: "show mutation journal" },
   { keys: ["multi", "cat", "batch"], command: "craft cat <id> [id...]", why: "read multiple docs" },
 ];
