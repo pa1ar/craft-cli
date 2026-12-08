@@ -8,11 +8,17 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-08
+
 ### Changed
 - `craft undo` prints the journal entry, document, time and block text it would revert, then asks y/N on a terminal. Without a terminal it refuses and exits 1 unless `--yes` (`-y`) is passed.
 - `craft undo --dry-run` reads nothing from Craft; `--dry-run --json` returns the plan.
 - `craft undo` help and output say that a second undo reverts the next older change and that there is no redo.
 - `craft log` shows the journal entry number.
+
+### Fixed
+- Flag text that looks like `--format`, such as `--markdown --format=json`, stays literal instead of turning into `--json`.
+- `undo` after `blocks update` or `patch` refuses when the block's style changed since the edit, not only its text.
 
 ## [0.13.0] - 2026-12-03
 
@@ -167,7 +173,9 @@ Baseline public release.
 - Agent skill bundle at `skill/SKILL.md`; `install.sh` symlinks to `~/.claude/skills/craft-cli` when present.
 - Demo GIF in README.
 
-[Unreleased]: https://github.com/pa1ar/craft-cli/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/pa1ar/craft-cli/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/pa1ar/craft-cli/compare/v0.13.0...v0.13.1
+[0.13.0]: https://github.com/pa1ar/craft-cli/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/pa1ar/craft-cli/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/pa1ar/craft-cli/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/pa1ar/craft-cli/compare/v0.9.0...v0.10.0
