@@ -14,7 +14,7 @@ Check once per session: `craft --version && craft whoami`. If `craft` is missing
 1. **Markdown reads have no block ids.** Run `craft blocks get ID --json` before editing.
 2. **Reads can be a moment old.** On macOS, Markdown reads come from Craft Desktop's cache. After a write, confirm with `--source api`.
 3. **Read the target right before writing.** People and other agents edit the same pages.
-4. **Delete and move cannot be undone.** Check ids first; `--dry-run` previews every write.
+4. **Delete and move cannot be undone.** Check ids first; `--dry-run` previews every write. Subpages and cards are blocks: remove them with `blocks rm`. `docs rm` takes document roots only.
 5. **Change the smallest thing:** `patch` for a phrase, `blocks update` for one block, `append` or `insert` for new content. Never delete and rewrite a page.
 6. **Read back** structured writes with `blocks get PAGE --json --source api`.
 

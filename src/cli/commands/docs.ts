@@ -5,7 +5,8 @@ import {
   renderBacklinksMarkdown,
   attachBacklinksJson,
 } from "../render.ts";
-import { listLocalDocsSafe, searchLocalDocsSafe } from "../local-safe.ts";
+import { listLocalDocsSafe, searchLocalDocsSafe, localDocumentRootSafe } from "../local-safe.ts";
+import { checkDocumentRoots, assertDocumentRoots } from "../doc-roots.ts";
 import { shouldFallbackToApi, shouldTryLocal, sourceFromArgs } from "../source.ts";
 import { resolveProfile } from "../config.ts";
 import { readShapeOptions, shapeMarkdown, applyCharacterBudget } from "../read-shaping.ts";
@@ -306,6 +307,19 @@ export async function runDocs(argv: string[]) {
     case "rm":
     case "delete": {
       if (args.positional.length === 0) throw new Error("usage: craft docs rm <id>...");
+      const spaceId = shouldTryLocal(source) ? await getLocalSpaceId() : undefined;
+      const checks = await checkDocumentRoots(args.positional, {
+        localRootOf: spaceId ? (id) => localDocumentRootSafe(id, { spaceId }) : undefined,
+        apiRootIds: async () => {
+          const client = await getClient();
+          const [live, trash] = await Promise.all([
+            client.documents.list(),
+            client.documents.list({ location: "trash" }),
+          ]);
+          return [...live.items, ...trash.items].map((d) => d.id);
+        },
+      });
+      assertDocumentRoots(checks, "trash");
       if (args.flags["dry-run"]) {
         const preview = { op: "documents.delete", ids: args.positional };
         console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would delete ${args.positional.length} documents`);
