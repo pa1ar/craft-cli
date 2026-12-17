@@ -1,6 +1,7 @@
-// Guard for document-level writes. Craft's DELETE /documents accepts any
-// block id and trashes the document that contains it, then echoes the id it
-// was given. A subpage id therefore trashes its parent with a success reply.
+// Guard for document-level writes. Craft's DELETE /documents and
+// PUT /documents/move accept any block id and act on the document that
+// contains it, then echo the id they were given. A subpage id therefore
+// trashes or moves its parent with a success reply.
 // Callers check ids here first and refuse anything that is not a document root.
 
 export type RootCheck =
@@ -38,7 +39,7 @@ export async function checkDocumentRoots(ids: string[], deps: RootCheckDeps): Pr
 }
 
 /** Throws a user error naming every id that is not a document root. */
-export function assertDocumentRoots(checks: RootCheck[], verb: string): void {
+export function assertDocumentRoots(checks: RootCheck[], verb: string, blockCommand: string): void {
   const bad = checks.filter((c) => c.kind !== "root");
   if (bad.length === 0) return;
   const lines = bad.map((c) =>
@@ -48,6 +49,6 @@ export function assertDocumentRoots(checks: RootCheck[], verb: string): void {
   );
   throw new Error(
     `refusing to ${verb}: Craft would act on the whole containing document.\n${lines.join("\n")}\n` +
-      `to delete a subpage or block, use: craft blocks rm <id>`,
+      `for a subpage or block, use: ${blockCommand}`,
   );
 }

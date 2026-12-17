@@ -8,7 +8,7 @@
 - Code block `language` needs the full name: `javascript` works, `js` fails.
 - `textStyle: page` or `card` turns a text block into a page.
 - Posting blocks without a target lands in today's daily note. The CLI refuses to send that.
-- **`DELETE /documents` with a subpage or block id trashes the whole containing document (checked 17 Dec 2026)** and echoes the given id as deleted. `docs rm` refuses non-root ids; use `blocks rm` for subpages.
+- **`DELETE /documents` and `PUT /documents/move` with a subpage or block id act on the whole containing document (checked 17 Dec 2026)** and echo the given id as done. `docs rm` and `docs mv` refuse non-root ids; use `blocks rm` or `blocks mv` for subpages.
 - `--date today` creates a missing daily note. The API cannot move or restore daily notes.
 - Apostrophes and `<` in inline JSON break shells or parse as HTML. Use files.
 - Markdown with trailing double spaces or raw HTML is rejected.

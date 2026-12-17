@@ -8,6 +8,9 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+### Fixed
+- `docs mv` refuses subpage and block ids. Craft's API moved the whole containing document for them and reported success.
+
 ## [0.13.2] - 2026-12-17
 
 ### Fixed

@@ -37,16 +37,22 @@ describe("checkDocumentRoots", () => {
 
 describe("assertDocumentRoots", () => {
   test("passes when every id is a root", () => {
-    expect(() => assertDocumentRoots([{ id: DOC, kind: "root" }], "trash")).not.toThrow();
+    expect(() => assertDocumentRoots([{ id: DOC, kind: "root" }], "trash", "craft blocks rm <id>")).not.toThrow();
   });
 
   test("refuses a subpage and points to blocks rm", () => {
     expect(() =>
-      assertDocumentRoots([{ id: DOC, kind: "root" }, { id: SUB, kind: "inside", root: DOC }], "trash"),
+      assertDocumentRoots([{ id: DOC, kind: "root" }, { id: SUB, kind: "inside", root: DOC }], "trash", "craft blocks rm <id>"),
     ).toThrow(/refusing to trash[\s\S]*614cb384.*inside document A03A0EDF[\s\S]*craft blocks rm/);
   });
 
+  test("names the move command for docs mv", () => {
+    expect(() =>
+      assertDocumentRoots([{ id: SUB, kind: "inside", root: DOC }], "move", "craft blocks mv <id> --to <page>"),
+    ).toThrow(/refusing to move[\s\S]*craft blocks mv <id> --to <page>/);
+  });
+
   test("refuses unknown ids", () => {
-    expect(() => assertDocumentRoots([{ id: SUB, kind: "unknown" }], "trash")).toThrow(/not a document root/);
+    expect(() => assertDocumentRoots([{ id: SUB, kind: "unknown" }], "trash", "craft blocks rm <id>")).toThrow(/not a document root/);
   });
 });

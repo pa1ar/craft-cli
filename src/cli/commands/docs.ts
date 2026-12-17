@@ -67,6 +67,24 @@ export async function runDocs(argv: string[]) {
     return _client;
   }
 
+  // Craft's document delete and move act on the containing document when
+  // given a subpage or block id, and report success for the given id.
+  async function requireDocumentRoots(ids: string[], verb: string, blockCommand: string) {
+    const spaceId = shouldTryLocal(source) ? await getLocalSpaceId() : undefined;
+    const checks = await checkDocumentRoots(ids, {
+      localRootOf: spaceId ? (id) => localDocumentRootSafe(id, { spaceId }) : undefined,
+      apiRootIds: async () => {
+        const client = await getClient();
+        const [live, trash] = await Promise.all([
+          client.documents.list(),
+          client.documents.list({ location: "trash" }),
+        ]);
+        return [...live.items, ...trash.items].map((d) => d.id);
+      },
+    });
+    assertDocumentRoots(checks, verb, blockCommand);
+  }
+
   switch (sub) {
     case "ls":
     case "list": {
@@ -293,6 +311,7 @@ export async function runDocs(argv: string[]) {
         to === "unsorted" || to === "templates"
           ? { destination: to as "unsorted" | "templates" }
           : { folderId: to };
+      await requireDocumentRoots(args.positional, "move", "craft blocks mv <id> --to <page>");
       if (args.flags["dry-run"]) {
         const preview = { op: "documents.move", ids: args.positional, destination };
         console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would move ${args.positional.length} documents`);
@@ -307,19 +326,7 @@ export async function runDocs(argv: string[]) {
     case "rm":
     case "delete": {
       if (args.positional.length === 0) throw new Error("usage: craft docs rm <id>...");
-      const spaceId = shouldTryLocal(source) ? await getLocalSpaceId() : undefined;
-      const checks = await checkDocumentRoots(args.positional, {
-        localRootOf: spaceId ? (id) => localDocumentRootSafe(id, { spaceId }) : undefined,
-        apiRootIds: async () => {
-          const client = await getClient();
-          const [live, trash] = await Promise.all([
-            client.documents.list(),
-            client.documents.list({ location: "trash" }),
-          ]);
-          return [...live.items, ...trash.items].map((d) => d.id);
-        },
-      });
-      assertDocumentRoots(checks, "trash");
+      await requireDocumentRoots(args.positional, "trash", "craft blocks rm <id>");
       if (args.flags["dry-run"]) {
         const preview = { op: "documents.delete", ids: args.positional };
         console.log(args.flags.json ? jsonOutForArgs(preview, args.flags) : `dry-run: would delete ${args.positional.length} documents`);

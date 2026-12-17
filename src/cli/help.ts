@@ -118,7 +118,7 @@ export const COMMANDS: Record<string, CommandHelp> = {
     flags: { folder: ["string", "folder id"], location: ["string", "unsorted|templates"], title: ["string", "ignored; titles are arguments"] },
     notes: ["The new document's root block id is the id to write to."],
   },
-  "docs mv": { about: "Move documents.", usage: ["craft docs mv <id>... --to unsorted|templates|FOLDER_ID"], flags: { to: ["string", "unsorted, templates or a folder id"] } },
+  "docs mv": { about: "Move documents.", usage: ["craft docs mv <id>... --to unsorted|templates|FOLDER_ID"], flags: { to: ["string", "unsorted, templates or a folder id"] }, notes: ["ids must be document roots. a subpage or block id is refused: Craft would move the whole containing document. use craft blocks mv for subpages."] },
   "docs rm": { about: "Move documents to trash.", usage: ["craft docs rm <id>..."], notes: ["ids must be document roots. a subpage or block id is refused: Craft would trash the whole containing document. use craft blocks rm for subpages."] },
   "docs open": { about: "Open a document in the Craft app.", usage: ["craft docs open <id>"] },
   cat: {
