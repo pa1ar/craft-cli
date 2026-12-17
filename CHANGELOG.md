@@ -8,6 +8,8 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+## [0.13.2] - 2026-12-17
+
 ### Fixed
 - `docs rm` refuses subpage and block ids. Craft's API trashed the whole containing document for them and reported success.
 
@@ -176,7 +178,8 @@ Baseline public release.
 - Agent skill bundle at `skill/SKILL.md`; `install.sh` symlinks to `~/.claude/skills/craft-cli` when present.
 - Demo GIF in README.
 
-[Unreleased]: https://github.com/pa1ar/craft-cli/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/pa1ar/craft-cli/compare/v0.13.2...HEAD
+[0.13.2]: https://github.com/pa1ar/craft-cli/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/pa1ar/craft-cli/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/pa1ar/craft-cli/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/pa1ar/craft-cli/compare/v0.11.0...v0.12.0
