@@ -102,6 +102,42 @@ describe("profile-scoped document reads", () => {
     expect(output.items[0].documentId).toBe("22222222-2222-4222-8222-222222222222");
   });
 
+  test("docs dump returns cached bodies of the exact space and marks missing ones", async () => {
+    const id = "22222222-2222-4222-8222-222222222222";
+    const missing = await run(["docs", "dump", "--json", "--profile", "ltm"]);
+    expect(missing.code).toBe(0);
+    expect(JSON.parse(missing.stdout)).toMatchObject({
+      source: "local-cache",
+      spaceId: "space-ltm",
+      total: 1,
+      missing: 1,
+      items: [{ id, title: "ltm document", markdown: null, missing: true }],
+    });
+
+    const ptsDir = join(localBase, "PlainTextSearch", "space-ltm");
+    mkdirSync(ptsDir, { recursive: true });
+    writeFileSync(join(ptsDir, "document_internal-space-ltm.json"), JSON.stringify({
+      documentId: "internal-space-ltm", title: "ltm document", markdownContent: "# \n\nBody",
+    }));
+    const cached = await run(["docs", "dump", "--json", "--profile", "ltm"]);
+    expect(JSON.parse(cached.stdout)).toMatchObject({
+      missing: 0,
+      items: [{ id, markdown: "# ltm document\n\nBody\n", missing: false }],
+    });
+  });
+
+  test("docs dump refuses another space's cache and the API source", async () => {
+    rmSync(join(localBase, "Search", "SearchIndex_space-ltm.sqlite"));
+    const absent = await run(["docs", "dump", "--json", "--profile", "ltm"]);
+    expect(absent.code).toBe(1);
+    expect(absent.stdout).toBe("");
+    expect(absent.stderr).toContain("space-ltm is unavailable");
+
+    const api = await run(["docs", "dump", "--json", "--source", "api"]);
+    expect(api.code).toBe(1);
+    expect(api.stderr).toContain("only the local Craft cache");
+  });
+
   test("explicit api source bypasses local document reads", async () => {
     const requests: string[] = [];
     const server = Bun.serve({

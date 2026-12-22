@@ -46,6 +46,7 @@ Read
                                                read Markdown; alias for docs get
   folders ls [--tree] [--json]                  list folders
   docs ls [--location L] [--folder ID] [--json] list documents
+  docs dump --json                              all cached documents as Markdown (local only)
   search <pattern>                              alias for docs search
   docs search <pattern> [--include] [--folder] [--fetch-blocks] [--json]
   docs get <id> [--json] [--depth N] [--metadata] [--raw] [--links] [--exhaustive]

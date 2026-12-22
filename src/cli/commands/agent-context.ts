@@ -73,6 +73,7 @@ export async function runAgentContext(argv: string[]): Promise<void> {
     commands: [
       { command: "doctor", use: "verify auth, API, source, and local store status" },
       { command: "source", use: "show or set read source: auto|api|local" },
+      { command: "docs dump", use: "all cached documents of the space as Markdown JSON (local cache only, may be stale)" },
       { command: "docs search", use: "vault-wide document search" },
       { command: "docs get", use: "read a document as markdown (local-first) or JSON (API)" },
       { command: "read", use: "alias for docs get; use --outline or --lines A:B to read only the needed output" },

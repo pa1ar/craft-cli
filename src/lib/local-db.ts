@@ -42,6 +42,15 @@ export interface PTSDocument {
   stamp: string;
 }
 
+/** One row of a bulk dump. `markdown` is null when the cache has no readable
+ * mirror file for an indexed document. */
+export interface LocalDocDump {
+  id: string; // API entity id of the document root
+  title: string;
+  markdown: string | null;
+  missing: boolean;
+}
+
 /** A document rendered for reading, sourced entirely from the local store. */
 export interface LocalDocMarkdown {
   id: string; // API entity id (BlockSearch.id)
@@ -265,6 +274,22 @@ export class LocalStore {
       blockCount: pts.blockCount,
       isDailyNote: pts.isDailyNote,
     };
+  }
+
+  /** Every indexed document with its cached markdown. Reads mirror files by the
+   * internal id already in the listing: `id` is not indexed in the FTS table,
+   * so resolving each entity id separately would scan it once per document. */
+  dumpDocs(): LocalDocDump[] {
+    return this.listDocs({ enrich: false }).map((doc) => {
+      const pts = this.getDocContentByInternalId(doc.documentId);
+      const title = doc.title || pts?.title || "";
+      return {
+        id: doc.id,
+        title,
+        markdown: pts ? normalizePtsMarkdown(title, pts.markdownContent) : null,
+        missing: pts === null,
+      };
+    });
   }
 
   /** Find a daily note by its `YYYY.MM.DD` title. */

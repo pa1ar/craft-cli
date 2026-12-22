@@ -25,6 +25,7 @@ craft search 'invoice.*2026'           # all documents, RE2 regex; --include for
 craft read ID --outline                # headings with line numbers
 craft read ID --lines 20:60            # only the part you need; also --head N, --budget N
 craft cat ID1 ID2 --budget 8000
+craft docs dump --json > dump.json     # every cached document; can be stale or list deleted ones
 craft docs daily today                 # daily note
 craft blocks get ID --json --depth 1   # ids, styles, nesting
 craft blocks search DOC 'pattern'      # inside one document

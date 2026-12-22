@@ -8,6 +8,9 @@ Each commit should be one change, scoped enough to land in a single line here.
 
 ## [Unreleased]
 
+### Added
+- `docs dump --json` returns every document in the active space's local cache as Markdown in one read, and marks documents without a cached body.
+
 ## [0.13.3] - 2026-12-17
 
 ### Fixed

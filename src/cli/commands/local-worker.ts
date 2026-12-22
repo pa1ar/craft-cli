@@ -2,7 +2,7 @@
 // stdout is JSON for the parent process; stderr is intentionally ignored.
 import { discoverLocalStore } from "../../lib/local-db.ts";
 
-type HelperOp = "probe" | "listDocs" | "search" | "readDoc" | "readDocs" | "rootOf";
+type HelperOp = "probe" | "listDocs" | "search" | "readDoc" | "readDocs" | "dumpDocs" | "rootOf";
 
 export async function runLocalWorker(argv: string[]): Promise<void> {
   const op = argv[0] as HelperOp | undefined;
@@ -88,6 +88,21 @@ export async function runLocalWorker(argv: string[]): Promise<void> {
             for (const id of [...new Set(ids)]) docs[id] = store.getDocMarkdown(id);
           }
           writeOk({ available: true, docs });
+        } finally {
+          store.close();
+        }
+        return;
+      }
+      case "dumpDocs": {
+        const spaceId = stringValue(payload.spaceId);
+        if (!spaceId) throw new Error("dumpDocs requires a space id");
+        const store = discoverLocalStore(spaceId);
+        if (!store) {
+          writeOk({ available: false, docs: [] });
+          return;
+        }
+        try {
+          writeOk({ available: true, docs: store.dumpDocs() });
         } finally {
           store.close();
         }
