@@ -19,7 +19,7 @@
 
 ## Whole space
 
-`docs dump --json` (after 0.13.3) returns `{source, spaceId, note, total, missing, items: [{id, title, markdown, missing}]}` for the active profile's space. Use it for audits across many documents instead of one read per id. `markdown: null` with `missing: true` means the cache has no readable body: read that id with `--source api`. The cache can be stale, can still list deleted or trashed documents, and lacks documents never synced to this Mac. Confirm each document with `--source api` before editing or deleting.
+`docs dump --json` (after 0.13.3) returns `{source, spaceId, note, total, missingCount, items: [{id, title, markdown, missing}]}` for the active profile's space. Use it for audits across many documents instead of one read per id. `markdown: null` with `missing: true` means the cache has no readable body: read that id with `--source api`. The cache can be stale, can still list deleted or trashed documents, and lacks documents never synced to this Mac. Confirm each document with `--source api` before editing or deleting.
 
 ## Bounded output
 

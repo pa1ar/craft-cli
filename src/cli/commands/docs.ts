@@ -176,7 +176,7 @@ export async function runDocs(argv: string[]) {
         spaceId,
         note: DUMP_NOTE,
         total: local.docs.length,
-        missing,
+        missingCount: missing, // not `missing`: --select would match it here instead of in items
         items: local.docs,
       }, args.flags));
       if (!args.flags.quiet) {

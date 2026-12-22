@@ -88,7 +88,7 @@ export const COMMANDS: Record<string, CommandHelp> = {
     about: "Dump every cached document of the active space as Markdown in one JSON object.",
     usage: ["craft docs dump --json [--profile NAME]"],
     notes: [
-      "Output: {source, spaceId, note, total, missing, items: [{id, title, markdown, missing}]}. id is the document root id.",
+      "Output: {source, spaceId, note, total, missingCount, items: [{id, title, markdown, missing}]}. id is the document root id.",
       "Local cache only, never the API. A document without a readable cached body has markdown null and missing true.",
       "The cache can be stale, can still list deleted or trashed documents, and lacks documents never synced to this Mac. Confirm with --source api before acting on a result.",
       "Reads only the space of the active profile. Stops after 60 s; CRAFT_LOCAL_TIMEOUT_MS changes that.",

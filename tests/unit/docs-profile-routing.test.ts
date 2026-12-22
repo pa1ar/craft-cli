@@ -110,7 +110,7 @@ describe("profile-scoped document reads", () => {
       source: "local-cache",
       spaceId: "space-ltm",
       total: 1,
-      missing: 1,
+      missingCount: 1,
       items: [{ id, title: "ltm document", markdown: null, missing: true }],
     });
 
@@ -121,7 +121,7 @@ describe("profile-scoped document reads", () => {
     }));
     const cached = await run(["docs", "dump", "--json", "--profile", "ltm"]);
     expect(JSON.parse(cached.stdout)).toMatchObject({
-      missing: 0,
+      missingCount: 0,
       items: [{ id, markdown: "# ltm document\n\nBody\n", missing: false }],
     });
   });
