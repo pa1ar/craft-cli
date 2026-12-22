@@ -5,12 +5,14 @@ import {
   renderBacklinksMarkdown,
   attachBacklinksJson,
 } from "../render.ts";
-import { listLocalDocsSafe, searchLocalDocsSafe, localDocumentRootSafe } from "../local-safe.ts";
+import { dumpLocalDocsSafe, listLocalDocsSafe, searchLocalDocsSafe, localDocumentRootSafe } from "../local-safe.ts";
 import { checkDocumentRoots, assertDocumentRoots } from "../doc-roots.ts";
 import { shouldFallbackToApi, shouldTryLocal, sourceFromArgs } from "../source.ts";
 import { resolveProfile } from "../config.ts";
 import { readShapeOptions, shapeMarkdown, applyCharacterBudget } from "../read-shaping.ts";
 import { $ } from "bun";
+
+const DUMP_NOTE = "Craft Desktop cache, not live data: bodies can be stale, deleted or trashed documents can still be listed, and documents never synced to this Mac are absent. missing=true means no readable cached body; check it with craft docs get ID --source api.";
 
 export async function runDocs(argv: string[]) {
   const sub = argv[0];
@@ -148,6 +150,38 @@ export async function runDocs(argv: string[]) {
         )
       );
       console.error(dim(`\n${res.items.length} documents`));
+      return;
+    }
+
+    case "dump": {
+      if (!args.flags.json) throw new Error("usage: craft docs dump --json");
+      if (args.positional.length > 0) throw new Error("craft docs dump takes no ids; use craft cat <id>...");
+      if (!shouldTryLocal(source)) {
+        throw new Error("docs dump reads only the local Craft cache; rerun with --source local");
+      }
+      const spaceId = await getLocalSpaceId();
+      if (!spaceId) throw new Error("active profile has no space ID for local reads; rerun craft setup");
+      const local = await dumpLocalDocsSafe(spaceId);
+      if (local.status === "timeout") {
+        throw new Error(`local dump exceeded ${local.timeoutMs} ms; raise CRAFT_LOCAL_TIMEOUT_MS`);
+      }
+      if (local.status !== "available") {
+        throw new Error(`local Craft store for space ${spaceId} is ${local.status}; docs dump has no API fallback`);
+      }
+      // listDocs reports a failed query as an empty list, so never pass that off as an empty space
+      if (local.docs.length === 0) throw new Error(`no documents in the local index for space ${spaceId}`);
+      const missing = local.docs.filter((d) => d.missing).length;
+      console.log(jsonOutForArgs({
+        source: "local-cache",
+        spaceId,
+        note: DUMP_NOTE,
+        total: local.docs.length,
+        missingCount: missing, // not `missing`: --select would match it here instead of in items
+        items: local.docs,
+      }, args.flags));
+      if (!args.flags.quiet) {
+        console.error(dim(`${local.docs.length} documents, ${missing} without a cached body (local, may be stale or include deleted documents)`));
+      }
       return;
     }
 

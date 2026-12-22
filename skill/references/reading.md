@@ -4,6 +4,7 @@
 | --- | --- |
 | `docs ls` without filters, plain `search` | local, API fallback |
 | `read`, `docs get/daily`, `blocks get`, `cat` as Markdown | local, API fallback |
+| `docs dump --json` | local only, no API fallback |
 | `--json`, `--depth`, `--metadata`, `--raw`, `--links` | API |
 | tasks, reminders, collections, links, filtered searches | API |
 | every write | API |
@@ -15,6 +16,10 @@
 - The cache covers most documents; a miss goes to the API by itself.
 - Local probes stop after `CRAFT_LOCAL_TIMEOUT_MS` (1500 ms) and fall back.
 - Fresh pages can appear in `docs get PARENT --depth 2` before search finds them.
+
+## Whole space
+
+`docs dump --json` (after 0.13.3) returns `{source, spaceId, note, total, missingCount, items: [{id, title, markdown, missing}]}` for the active profile's space. Use it for audits across many documents instead of one read per id. `markdown: null` with `missing: true` means the cache has no readable body: read that id with `--source api`. The cache can be stale, can still list deleted or trashed documents, and lacks documents never synced to this Mac. Confirm each document with `--source api` before editing or deleting.
 
 ## Bounded output
 

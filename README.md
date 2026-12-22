@@ -121,6 +121,7 @@ craft folders ls                 folder tree
 craft folders mk / rm            create / delete folders
 
 craft docs ls                    list documents (unfiltered: local-first in auto)
+craft docs dump --json           all cached documents as Markdown (local only, may be stale)
 craft search "query"             search content (local FTS5 or API RE2)
 craft read <id>                  read cached Markdown, with API fallback
 craft read <id> --outline        list headings with line numbers

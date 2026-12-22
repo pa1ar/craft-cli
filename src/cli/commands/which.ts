@@ -32,6 +32,7 @@ const CAPABILITIES = [
   { keys: ["link graph", "link map", "daily links"], command: "craft links map [--from-date today]", why: "raw link pairs for the space or a daily note" },
   { keys: ["undo", "revert"], command: "craft undo <id> --dry-run", why: "preview the last change to an id; revert it with --yes" },
   { keys: ["history", "log", "journal"], command: "craft log [docId]", why: "show mutation journal" },
+  { keys: ["dump", "bulk", "export"], command: "craft docs dump --json", why: "all cached documents as Markdown (local cache only)" },
   { keys: ["multi", "cat", "batch"], command: "craft cat <id> [id...]", why: "read multiple docs" },
 ];
 

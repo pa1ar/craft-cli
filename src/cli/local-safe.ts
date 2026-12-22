@@ -1,6 +1,6 @@
 // bounded local Craft store operations. local fs/sqlite probes can hang in
 // kernel calls, so run them in a helper process the parent can kill.
-import type { LocalDoc, LocalDocMarkdown, LocalSearchResult } from "../lib/local-db.ts";
+import type { LocalDoc, LocalDocDump, LocalDocMarkdown, LocalSearchResult } from "../lib/local-db.ts";
 
 export type LocalProbeStatus = "available" | "unavailable" | "timeout" | "error";
 
@@ -33,7 +33,7 @@ export interface LocalDocBatchReadOutcome {
   docs: Record<string, LocalDocMarkdown | null>;
 }
 
-type HelperOp = "probe" | "listDocs" | "search" | "readDoc" | "readDocs" | "rootOf";
+type HelperOp = "probe" | "listDocs" | "search" | "readDoc" | "readDocs" | "dumpDocs" | "rootOf";
 
 interface ProcessResult {
   timedOut: boolean;
@@ -43,11 +43,13 @@ interface ProcessResult {
 }
 
 const DEFAULT_LOCAL_TIMEOUT_MS = 1500;
+// a dump reads every mirror file and has no API fallback to hurry towards
+const DEFAULT_DUMP_TIMEOUT_MS = 60_000;
 
-export function localTimeoutMs(): number {
+export function localTimeoutMs(fallback = DEFAULT_LOCAL_TIMEOUT_MS): number {
   const raw = Number(process.env.CRAFT_LOCAL_TIMEOUT_MS);
   if (Number.isFinite(raw) && raw > 0) return Math.floor(raw);
-  return DEFAULT_LOCAL_TIMEOUT_MS;
+  return fallback;
 }
 
 export async function probeLocalStoreSafe(opts?: {
@@ -164,6 +166,26 @@ export async function readLocalDocsSafe(
     status: result.value.available ? "available" : "unavailable",
     timeoutMs,
     docs: result.value.docs ?? {},
+  };
+}
+
+/** Read every cached document of one space. `spaceId` is required: without it
+ * discovery would pick the largest index, possibly another space. */
+export async function dumpLocalDocsSafe(
+  spaceId: string,
+): Promise<{ status: LocalProbeStatus; timeoutMs: number; docs: LocalDocDump[] }> {
+  const timeoutMs = localTimeoutMs(DEFAULT_DUMP_TIMEOUT_MS);
+  const result = await runLocalHelper<{ available: boolean; docs: LocalDocDump[] }>(
+    "dumpDocs",
+    { spaceId },
+    timeoutMs,
+  );
+  if (result.timedOut) return { status: "timeout", timeoutMs, docs: [] };
+  if (!result.ok) return { status: "error", timeoutMs, docs: [] };
+  return {
+    status: result.value.available ? "available" : "unavailable",
+    timeoutMs,
+    docs: result.value.docs,
   };
 }
 
